@@ -1,0 +1,4 @@
+openai
+imessage-reader
+requests
+beautifulsoup4

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+
+  <!-- Unique label for this agent -->
+  <key>Label</key>
+  <string>com.gregorystanderfer.sportsguysimage</string>
+
+  <!-- Full command: use the venv Python to run your script -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/gregorystanderfer/Documents/VisualCode/venv/bin/python3</string>
+    <string>/Users/gregorystanderfer/Documents/VisualCode/sportsguysimage.py</string>
+  </array>
+
+  <!-- Working directory -->
+  <key>WorkingDirectory</key>
+  <string>/Users/gregorystanderfer/Documents/VisualCode</string>
+
+  <!-- Start automatically when you log in -->
+  <key>RunAtLoad</key>
+  <true/>
+
+  <!-- Automatically restart if the script exits or crashes -->
+  <key>KeepAlive</key>
+  <true/>
+
+  <!-- Throttle restarts: wait 30 seconds before restarting after a crash -->
+  <key>ThrottleInterval</key>
+  <integer>30</integer>
+
+  <!-- Log standard output to a file you can check anytime -->
+  <key>StandardOutPath</key>
+  <string>/Users/gregorystanderfer/Documents/VisualCode/logs/sportsguysimage.log</string>
+
+  <!-- Log errors to a separate file -->
+  <key>StandardErrorPath</key>
+  <string>/Users/gregorystanderfer/Documents/VisualCode/logs/sportsguysimage_error.log</string>
+
+  <!-- Let the script inherit your normal environment (needed for AppleScript/Messages) -->
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>HOME</key>
+    <string>/Users/gregorystanderfer</string>
+  </dict>
+
+</dict>
+</plist>
