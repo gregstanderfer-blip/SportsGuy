@@ -19,6 +19,10 @@ for_nick = FOR_NICK  # Set to True if you want to chat with Caitlyn, False for N
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic", ".heif"}
 VIDEO_EXTENSIONS = {".mp4", ".mov", ".avi", ".m4v", ".mkv", ".webm", ".wmv"}
 
+# Path to the macOS Messages database. Parameterized on the query functions
+# below so tests can point at a temporary database instead.
+CHAT_DB_PATH = "/Users/gregorystanderfer/Library/Messages/chat.db"
+
 def is_image_file(path):
     if not path:
         return False
@@ -207,14 +211,10 @@ def format_phone_number(phone_number):
         return f'+1{phone_number}'
     return phone_number
 
-def get_latest_message(phone_number):
+def get_latest_message(phone_number, db_path=CHAT_DB_PATH):
     formatted_number = format_phone_number(phone_number)
     print(f"[DEBUG] Formatted phone number: {formatted_number}")
 
-    formatted_number = format_phone_number(phone_number)
-    print(f"[DEBUG] Formatted phone number: {formatted_number}")
-
-    db_path = "/Users/gregorystanderfer/Library/Messages/chat.db"
     try:
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
@@ -264,19 +264,21 @@ def get_latest_message(phone_number):
         return None, None, None
 
 
-def get_recent_messages(phone_number, name, limit=30):
+def get_recent_messages(phone_number, name, limit=30, db_path=CHAT_DB_PATH):
     """Fetch the last `limit` TEXT messages from this person (chronological order)
     so the AI starts the conversation already knowing what they've been talking
     about. Run ONCE at startup. Only the other person's typed text is included
     (is_from_me = 0); image/video-only messages are skipped."""
     formatted_number = format_phone_number(phone_number)
-    db_path = "/Users/gregorystanderfer/Library/Messages/chat.db"
     history = ""
     try:
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
 
         # No attachment join: we only want typed text, not images/videos.
+        # char(65532) is the object-replacement char (￼) iMessage stores for
+        # inline attachments; excluding marker-only/empty rows here means LIMIT
+        # counts actual texts rather than being eaten by image/video rows.
         query = """
         SELECT
             message.text
@@ -287,7 +289,8 @@ def get_recent_messages(phone_number, name, limit=30):
         WHERE
             handle.id = ? AND
             message.is_from_me = 0 AND
-            message.text IS NOT NULL
+            message.text IS NOT NULL AND
+            TRIM(REPLACE(message.text, char(65532), '')) <> ''
         ORDER BY
             message.date DESC
         LIMIT ?;
@@ -360,11 +363,12 @@ def send_message(phone_number, message):
     subprocess.run(['osascript', '-e', script])
 
 
-# Example use
-if for_nick:
-    chat_loop(PHONE_NUMBERS["nick"], "What are you doing this weekend?")
-else:
-    chat_loop(PHONE_NUMBERS["greg"], "Hey Greg, whats up")
-    #chat_loop(PHONE_NUMBERS["caitlyn"], "Hey Caitlyn, whats up")
-    #chat_loop(PHONE_NUMBERS["kelsey"], "Hey Kelsey, whats up")
-#chat_loop(PHONE_NUMBERS["nick_2"], "Hey Nick, Thats so cool")
+# Example use — only runs when executed directly, not when imported (e.g. by tests).
+if __name__ == "__main__":
+    if for_nick:
+        chat_loop(PHONE_NUMBERS["nick"], "Are you excited for the finals?")
+    else:
+        chat_loop(PHONE_NUMBERS["greg"], "Hey Greg, whats up")
+        #chat_loop(PHONE_NUMBERS["caitlyn"], "Hey Caitlyn, whats up")
+        #chat_loop(PHONE_NUMBERS["kelsey"], "Hey Kelsey, whats up")
+    #chat_loop(PHONE_NUMBERS["nick_2"], "Hey Nick, Thats so cool")
