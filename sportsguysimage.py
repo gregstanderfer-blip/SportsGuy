@@ -150,8 +150,13 @@ def describe_video_with_openai(video_path):
         return f"[Could not describe video: {e}]"
 
 def chat_loop(phone_number, initial_history=""):
-    conversation_history = ""
     name = "Nick" if for_nick else "Kelsey"
+
+    # One-time at startup: seed context with the last 30 texts from this person
+    # so the AI knows what they've recently been talking about.
+    conversation_history = get_recent_messages(phone_number, name, limit=30)
+    if conversation_history:
+        print(f"[DEBUG] Seeded context with recent messages:\n{conversation_history}")
 
     # Send the initial_history as the first message
     if initial_history:
@@ -257,6 +262,53 @@ def get_latest_message(phone_number):
     except Exception as e:
         print(f"[ERROR] Exception in get_latest_message: {e}")
         return None, None, None
+
+
+def get_recent_messages(phone_number, name, limit=30):
+    """Fetch the last `limit` TEXT messages from this person (chronological order)
+    so the AI starts the conversation already knowing what they've been talking
+    about. Run ONCE at startup. Only the other person's typed text is included
+    (is_from_me = 0); image/video-only messages are skipped."""
+    formatted_number = format_phone_number(phone_number)
+    db_path = "/Users/gregorystanderfer/Library/Messages/chat.db"
+    history = ""
+    try:
+        conn = sqlite3.connect(db_path)
+        cursor = conn.cursor()
+
+        # No attachment join: we only want typed text, not images/videos.
+        query = """
+        SELECT
+            message.text
+        FROM
+            message
+        LEFT JOIN
+            handle ON message.handle_id = handle.rowid
+        WHERE
+            handle.id = ? AND
+            message.is_from_me = 0 AND
+            message.text IS NOT NULL
+        ORDER BY
+            message.date DESC
+        LIMIT ?;
+        """
+        cursor.execute(query, (formatted_number, limit))
+        rows = cursor.fetchall()
+        conn.close()
+
+        # Query returns newest-first; reverse so the history reads oldest -> newest.
+        for (text,) in reversed(rows):
+            # Strip the object-replacement char (￼) iMessage uses for inline
+            # attachments, so image/video-only messages collapse to empty and drop.
+            text = (text or "").replace("￼", "").strip()
+            if not text or "<Message with no text" in text:
+                continue
+            history += f"{name}: {text}\n"
+
+    except Exception as e:
+        print(f"[ERROR] Exception in get_recent_messages: {e}")
+
+    return history
 
 
 def extract_url(text):
